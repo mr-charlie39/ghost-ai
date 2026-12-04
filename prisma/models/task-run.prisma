@@ -1,11 +1,31 @@
+enum TaskType {
+  DESIGN
+  SPEC
+  REVIEW
+}
+
+enum TaskRunStatus {
+  ACTIVE
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
 model TaskRun {
-  id        String   @id @default(cuid())
-  runId     String   @unique
-  projectId String
-  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  userId    String
-  createdAt DateTime @default(now())
+  id             String        @id @default(cuid())
+  runId          String        @unique
+  projectId      String
+  project        Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId         String
+  taskType       TaskType      @default(DESIGN)
+  status         TaskRunStatus @default(ACTIVE)
+  idempotencyKey String?
+  errorMessage   String?
+  completedAt    DateTime?
+  createdAt      DateTime      @default(now())
 
   @@index([runId])
   @@index([userId, projectId])
+  @@index([userId, taskType, createdAt])
+  @@index([projectId, status])
 }

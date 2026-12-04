@@ -20,6 +20,7 @@ export interface CanvasWrapperProps {
   roomId: string;
   isLiveblocksConfigured?: boolean;
   hasSavedCanvas?: boolean;
+  canEdit?: boolean;
 }
 
 interface AuthErrorState {
@@ -335,9 +336,11 @@ export function WorkspaceRoomProvider({
 function CanvasWrapperInner({
   roomId,
   hasSavedCanvas = false,
+  canEdit = true,
 }: {
   roomId: string;
   hasSavedCanvas?: boolean;
+  canEdit?: boolean;
 }) {
   const connection = React.useContext(RoomConnectionContext);
   if (!connection) {
@@ -422,7 +425,11 @@ function CanvasWrapperInner({
           </div>
         )}
         <ClientSideSuspense fallback={<CanvasLoading roomId={roomId} />}>
-          <CanvasView projectId={roomId} hasSavedCanvas={hasSavedCanvas} />
+          <CanvasView
+            projectId={roomId}
+            hasSavedCanvas={hasSavedCanvas}
+            canEdit={canEdit}
+          />
         </ClientSideSuspense>
       </div>
     </CanvasErrorBoundary>
@@ -433,12 +440,17 @@ export function CanvasWrapper({
   roomId,
   isLiveblocksConfigured = true,
   hasSavedCanvas = false,
+  canEdit = true,
 }: CanvasWrapperProps) {
   const existingConnection = React.useContext(RoomConnectionContext);
 
   if (existingConnection) {
     return (
-      <CanvasWrapperInner roomId={roomId} hasSavedCanvas={hasSavedCanvas} />
+      <CanvasWrapperInner
+        roomId={roomId}
+        hasSavedCanvas={hasSavedCanvas}
+        canEdit={canEdit}
+      />
     );
   }
 
@@ -447,7 +459,11 @@ export function CanvasWrapper({
       roomId={roomId}
       isLiveblocksConfigured={isLiveblocksConfigured}
     >
-      <CanvasWrapperInner roomId={roomId} hasSavedCanvas={hasSavedCanvas} />
+      <CanvasWrapperInner
+        roomId={roomId}
+        hasSavedCanvas={hasSavedCanvas}
+        canEdit={canEdit}
+      />
     </WorkspaceRoomProvider>
   );
 }

@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  quality-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Validate Prisma schema
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ghost_ai?schema=public
+        run: npx prisma validate --schema prisma
+
+      - name: Generate Prisma Client
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ghost_ai?schema=public
+        run: npx prisma generate --schema prisma
+
+      - name: TypeScript typecheck
+        run: npx tsc --noEmit
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Run Vitest unit & integration tests
+        run: npm test
+
+      - name: Production Next.js build
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ghost_ai?schema=public
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_placeholder
+          CLERK_SECRET_KEY: sk_test_placeholder
+          LIVEBLOCKS_SECRET_KEY: sk_dev_placeholder
+          TRIGGER_SECRET_KEY: tr_dev_placeholder
+          GOOGLE_AI_API_KEY: placeholder
+          BLOB_READ_WRITE_TOKEN: vercel_blob_rw_placeholder
+        run: npm run build

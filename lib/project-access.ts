@@ -1,7 +1,12 @@
 import { cache } from "react";
 import { auth, currentUser, clerkClient } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
-import type { Project, ProjectCollaborator } from "@/app/generated/prisma/client";
+import type {
+  CollaboratorRole,
+  Project,
+  ProjectCollaborator,
+} from "@/app/generated/prisma/client";
+import type { ProjectRole } from "@/types/collaborator";
 
 export interface CurrentIdentity {
   userId: string | null;
@@ -152,7 +157,43 @@ export const getCurrentIdentity = cache(
 export interface ProjectAccessResult {
   hasAccess: boolean;
   isOwner: boolean;
+  role: ProjectRole | null;
+  canEdit: boolean;
+  canManageCollaborators: boolean;
   project: (Project & { collaborators: ProjectCollaborator[] }) | null;
+}
+
+export function canEditRole(role: ProjectRole | null): boolean {
+  return role === "OWNER" || role === "EDITOR";
+}
+
+export function canManageRole(role: ProjectRole | null): boolean {
+  return role === "OWNER";
+}
+
+export function resolveProjectRole(
+  ownerId: string,
+  collaborators: ReadonlyArray<{ email: string; role?: CollaboratorRole }>,
+  userId: string,
+  userEmails: string[] | string = []
+): ProjectRole | null {
+  if (ownerId === userId) {
+    return "OWNER";
+  }
+
+  const emails = (Array.isArray(userEmails) ? userEmails : [userEmails])
+    .filter(Boolean)
+    .map((email) => email.toLowerCase());
+
+  const matched = collaborators.find((collab) =>
+    emails.includes(collab.email.toLowerCase())
+  );
+
+  if (!matched) {
+    return null;
+  }
+
+  return matched.role === "VIEWER" ? "VIEWER" : "EDITOR";
 }
 
 /**
@@ -164,12 +205,6 @@ export async function checkProjectAccess(
   userId: string,
   userEmails: string[] | string = []
 ): Promise<ProjectAccessResult> {
-  const emails = Array.isArray(userEmails)
-    ? userEmails
-    : userEmails
-    ? [userEmails]
-    : [];
-
   const project = await prisma.project.findUnique({
     where: { id: projectId },
     include: {
@@ -181,35 +216,37 @@ export async function checkProjectAccess(
     return {
       hasAccess: false,
       isOwner: false,
+      role: null,
+      canEdit: false,
+      canManageCollaborators: false,
       project: null,
     };
   }
 
-  // Check ownership
-  if (project.ownerId === userId) {
-    return {
-      hasAccess: true,
-      isOwner: true,
-      project,
-    };
-  }
-
-  // Check collaborator membership by email
-  const isCollaborator = project.collaborators.some((collab) =>
-    emails.includes(collab.email.toLowerCase())
+  const role = resolveProjectRole(
+    project.ownerId,
+    project.collaborators,
+    userId,
+    userEmails
   );
 
-  if (isCollaborator) {
+  if (!role) {
     return {
-      hasAccess: true,
+      hasAccess: false,
       isOwner: false,
-      project,
+      role: null,
+      canEdit: false,
+      canManageCollaborators: false,
+      project: null,
     };
   }
 
   return {
-    hasAccess: false,
-    isOwner: false,
-    project: null,
+    hasAccess: true,
+    isOwner: role === "OWNER",
+    role,
+    canEdit: canEditRole(role),
+    canManageCollaborators: canManageRole(role),
+    project,
   };
 }

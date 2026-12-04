@@ -1,0 +1,92 @@
+[
+  {
+    "id": "bench-01",
+    "name": "URL Shortener",
+    "prompt": "Design a scalable URL shortener service like bit.ly supporting 100M DAU, 100:1 read-to-write ratio, custom aliases, analytics tracking, and sub-50ms redirect latency.",
+    "expectedComponents": ["API Gateway", "Shorten Service", "Redirect Service", "Redis Cache", "PostgreSQL", "Analytics Queue"]
+  },
+  {
+    "id": "bench-02",
+    "name": "Real-Time Chat Application",
+    "prompt": "Design a real-time 1:1 and group chat application like WhatsApp/Slack supporting presence, typing indicators, message persistence, push notifications, and media attachments.",
+    "expectedComponents": ["WebSocket Gateway", "Chat Service", "Presence Service", "Message Queue", "NoSQL/Database", "Object Storage", "Push Service"]
+  },
+  {
+    "id": "bench-03",
+    "name": "Ride-Sharing Platform",
+    "prompt": "Design a ride-sharing platform like Uber with real-time driver location ingestion, geospatial matching, trip state machine, surge pricing, and payment processing.",
+    "expectedComponents": ["API Gateway", "Location Service", "Matching Engine", "Trip Service", "Geospatial Index", "Kafka", "Payment Service"]
+  },
+  {
+    "id": "bench-04",
+    "name": "E-Commerce Platform",
+    "prompt": "Design a high-throughput e-commerce backend with product catalog search, shopping cart, inventory reservation, order checkout, and payment gateway integration.",
+    "expectedComponents": ["CDN", "API Gateway", "Catalog Service", "Search Engine", "Cart Cache", "Order Service", "Inventory DB", "Payment Service"]
+  },
+  {
+    "id": "bench-05",
+    "name": "Video Streaming Platform",
+    "prompt": "Design a video streaming platform like YouTube supporting video upload, distributed transcoding pipeline, adaptive bitrate HLS/DASH delivery via CDN, and recommendations.",
+    "expectedComponents": ["Upload Service", "Object Storage", "Transcoding Queue", "Worker Pool", "CDN", "Metadata DB", "Recommendation Service"]
+  },
+  {
+    "id": "bench-06",
+    "name": "Food Delivery Application",
+    "prompt": "Design a food delivery system with restaurant discovery, live menu updates, order dispatch, courier tracking, and estimated delivery time updates.",
+    "expectedComponents": ["API Gateway", "Restaurant Service", "Order Service", "Dispatch Engine", "Tracking Service", "PostgreSQL", "Redis"]
+  },
+  {
+    "id": "bench-07",
+    "name": "Online Banking System",
+    "prompt": "Design a strongly consistent online banking core supporting account balances, double-entry ledger transfers, fraud detection, audit logging, and MFA.",
+    "expectedComponents": ["WAF", "API Gateway", "Auth/MFA", "Ledger Service", "Fraud Engine", "PostgreSQL", "Audit Log"]
+  },
+  {
+    "id": "bench-08",
+    "name": "Social Media Platform",
+    "prompt": "Design a social media feed platform supporting user posts, media uploads, fan-out-on-write/read timeline generation, likes/comments, and trending topics.",
+    "expectedComponents": ["CDN", "API Gateway", "Post Service", "Timeline Service", "Feed Cache", "Graph DB", "Media Storage"]
+  },
+  {
+    "id": "bench-09",
+    "name": "Online Learning Management System",
+    "prompt": "Design an LMS supporting course authoring, video lectures, quizzes, automated grading workers, progress tracking, and certificate generation.",
+    "expectedComponents": ["API Gateway", "Course Service", "Grading Queue", "Worker", "PostgreSQL", "Object Storage", "CDN"]
+  },
+  {
+    "id": "bench-10",
+    "name": "Ticket Booking Platform",
+    "prompt": "Design a high-concurrency event ticket booking platform preventing double-booking with distributed locks, seat hold TTLs, virtual waiting room, and payments.",
+    "expectedComponents": ["Waiting Room", "API Gateway", "Booking Service", "Distributed Lock/Redis", "PostgreSQL", "Payment Service"]
+  },
+  {
+    "id": "bench-11",
+    "name": "Cloud File Storage System",
+    "prompt": "Design a cloud file sync and storage service like Dropbox supporting chunked uploads, deduplication, version history, and delta sync notifications.",
+    "expectedComponents": ["API Gateway", "Block Service", "Metadata Service", "Object Storage", "Notification Service", "PostgreSQL"]
+  },
+  {
+    "id": "bench-12",
+    "name": "Hospital Management System",
+    "prompt": "Design a HIPAA-aligned hospital management system with patient EHR records, appointment scheduling, lab results ingestion, billing, and RBAC.",
+    "expectedComponents": ["API Gateway", "Auth/RBAC", "EHR Service", "Scheduling Service", "Encrypted DB", "Audit Trail"]
+  },
+  {
+    "id": "bench-13",
+    "name": "Online Payment Gateway",
+    "prompt": "Design an idempotent payment gateway supporting merchant APIs, tokenization, ledger settlement, webhook delivery with retries, and reconciliation.",
+    "expectedComponents": ["API Gateway", "Tokenization Vault", "Payment Orchestrator", "Ledger DB", "Webhook Queue", "Reconciliation Worker"]
+  },
+  {
+    "id": "bench-14",
+    "name": "Inventory Management System",
+    "prompt": "Design a multi-warehouse inventory management system with real-time stock levels, barcode scan ingestion, reorder alerts, and ERP sync.",
+    "expectedComponents": ["API Gateway", "Inventory Service", "Event Bus", "Alert Worker", "PostgreSQL", "Redis"]
+  },
+  {
+    "id": "bench-15",
+    "name": "Real-Time Notification System",
+    "prompt": "Design a multi-channel notification platform supporting email, SMS, push, and in-app alerts with user preferences, rate limiting, and dead-letter queues.",
+    "expectedComponents": ["Notification API", "Preference Service", "Kafka/Queue", "Email Worker", "Push Worker", "DLQ", "PostgreSQL"]
+  }
+]

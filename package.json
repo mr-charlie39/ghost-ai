@@ -7,6 +7,11 @@
     "build": "prisma generate --schema prisma && next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
     "trigger:dev": "node -e \"require('child_process').execSync('npx trigger.dev@4.8.10 dev',{stdio:'inherit',env:{...process.env,NODE_NO_WARNINGS:'1'}})\""
   },
   "dependencies": {
@@ -23,12 +28,15 @@
     "@prisma/client": "^7.10.1",
     "@trigger.dev/react-hooks": "4.8.10",
     "@trigger.dev/sdk": "4.8.10",
+    "@types/dagre": "^0.7.54",
     "@vercel/blob": "^2.9.0",
     "@xyflow/react": "^12.12.1",
     "ai": "^7.0.183",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
+    "dagre": "^0.8.5",
     "dotenv": "^18.0.10",
+    "html-to-image": "^1.11.13",
     "lucide-react": "^1.74.0",
     "next": "16.4.6",
     "pg": "^8.23.1",
@@ -38,18 +46,26 @@
     "tw-animate-css": "^1.4.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@tailwindcss/turbopack": "4.3.3",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
     "@trigger.dev/build": "4.8.10",
     "@types/node": "^20",
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.3.0",
+    "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "jsdom": "^31.0.1",
     "prisma": "^7.10.1",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^4.1.12"
   }
 }

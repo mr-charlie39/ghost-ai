@@ -1,0 +1,20 @@
+model NodeComment {
+  id           String        @id @default(cuid())
+  projectId    String
+  project      Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  nodeId       String
+  parentId     String?
+  parent       NodeComment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies      NodeComment[] @relation("CommentReplies")
+  authorId     String
+  authorName   String
+  authorAvatar String?
+  content      String
+  resolved     Boolean       @default(false)
+  nodeDeleted  Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([projectId, nodeId, createdAt])
+  @@index([parentId])
+}

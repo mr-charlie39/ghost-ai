@@ -48,6 +48,8 @@ export default async function WorkspacePage({ params }: WorkspacePageProps) {
           activeRoomId={roomId}
           projectName={access.project.name}
           isOwner={access.isOwner}
+          userRole={access.role ?? "VIEWER"}
+          canEdit={access.canEdit}
           showWorkspaceActions
           initialOwnedProjects={ownedProjects}
           initialSharedProjects={sharedProjects}
@@ -56,6 +58,7 @@ export default async function WorkspacePage({ params }: WorkspacePageProps) {
             roomId={roomId}
             isLiveblocksConfigured={liveblocksReady}
             hasSavedCanvas={Boolean(access.project.canvasJsonPath)}
+            canEdit={access.canEdit}
           />
         </EditorLayout>
       </WorkspaceRoomProvider>

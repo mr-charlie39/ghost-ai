@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { get, put } from "@vercel/blob";
+import { parseAndMigrateCanvasDocument } from "@/lib/canvas-migration";
 import { prisma } from "@/lib/prisma";
 import { getCurrentIdentity, checkProjectAccess } from "@/lib/project-access";
 
@@ -7,25 +8,6 @@ interface RouteParams {
   params: Promise<{
     projectId: string;
   }>;
-}
-
-interface CanvasSnapshotPayload {
-  nodes: unknown[];
-  edges: unknown[];
-}
-
-function parseCanvasSnapshot(raw: unknown): CanvasSnapshotPayload | null {
-  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
-    return null;
-  }
-  const candidate = raw as Record<string, unknown>;
-  if (!Array.isArray(candidate.nodes) || !Array.isArray(candidate.edges)) {
-    return null;
-  }
-  return {
-    nodes: candidate.nodes,
-    edges: candidate.edges,
-  };
 }
 
 /**
@@ -54,6 +36,12 @@ export async function GET(_req: Request, { params }: RouteParams) {
         { status: 403 }
       );
     }
+    if (!access.canEdit) {
+      return NextResponse.json(
+        { error: "Forbidden: viewers cannot modify the canvas" },
+        { status: 403 }
+      );
+    }
 
     const blobUrl = access.project.canvasJsonPath;
     if (!blobUrl) {
@@ -78,7 +66,7 @@ export async function GET(_req: Request, { params }: RouteParams) {
     const rawData: unknown = await new Response(blobResult.stream)
       .json()
       .catch(() => null);
-    const snapshot = parseCanvasSnapshot(rawData);
+    const snapshot = parseAndMigrateCanvasDocument(rawData);
     if (!snapshot) {
       return NextResponse.json(
         { error: "Saved canvas data is malformed" },
@@ -87,8 +75,13 @@ export async function GET(_req: Request, { params }: RouteParams) {
     }
 
     return NextResponse.json({
+      schemaVersion: snapshot.schemaVersion,
       nodes: snapshot.nodes,
       edges: snapshot.edges,
+      ...(snapshot.layers ? { layers: snapshot.layers } : {}),
+      ...(snapshot.views ? { views: snapshot.views } : {}),
+      ...(snapshot.activeViewId ? { activeViewId: snapshot.activeViewId } : {}),
+      ...(snapshot.metadata ? { metadata: snapshot.metadata } : {}),
       hasSavedCanvas: true,
     });
   } catch (error) {
@@ -126,9 +119,15 @@ export async function PUT(req: Request, { params }: RouteParams) {
         { status: 403 }
       );
     }
+    if (!access.canEdit) {
+      return NextResponse.json(
+        { error: "Forbidden: viewers cannot modify the canvas" },
+        { status: 403 }
+      );
+    }
 
     const rawBody: unknown = await req.json().catch(() => null);
-    const snapshot = parseCanvasSnapshot(rawBody);
+    const snapshot = parseAndMigrateCanvasDocument(rawBody);
     if (!snapshot) {
       return NextResponse.json(
         { error: "Invalid canvas payload: nodes and edges arrays are required" },
@@ -138,10 +137,7 @@ export async function PUT(req: Request, { params }: RouteParams) {
 
     const blob = await put(
       `canvas/${projectId}.json`,
-      JSON.stringify({
-        nodes: snapshot.nodes,
-        edges: snapshot.edges,
-      }),
+      JSON.stringify(snapshot),
       {
         access: "private",
         addRandomSuffix: false,

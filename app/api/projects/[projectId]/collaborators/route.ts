@@ -53,6 +53,8 @@ export async function GET(_req: Request, { params }: RouteParams) {
 
     const isOwner = project.ownerId === userId;
 
+    let currentRole: "OWNER" | "EDITOR" | "VIEWER" = "OWNER";
+
     // If not the owner, verify collaborator access
     if (!isOwner) {
       const user = await currentUser();
@@ -61,16 +63,18 @@ export async function GET(_req: Request, { params }: RouteParams) {
           ?.filter((email) => email.verification?.status === "verified")
           .map((email) => email.emailAddress.toLowerCase()) ?? [];
 
-      const hasCollaboratorAccess = project.collaborators.some((c) =>
+      const matchedCollaborator = project.collaborators.find((c) =>
         userEmails.includes(c.email.toLowerCase())
       );
 
-      if (!hasCollaboratorAccess) {
+      if (!matchedCollaborator) {
         return NextResponse.json(
           { error: "Forbidden: you do not have access to this project" },
           { status: 403 }
         );
       }
+
+      currentRole = matchedCollaborator.role === "VIEWER" ? "VIEWER" : "EDITOR";
     }
 
     // Enrich collaborator emails with Clerk user data
@@ -85,6 +89,7 @@ export async function GET(_req: Request, { params }: RouteParams) {
       return {
         id: c.id,
         email: c.email,
+        role: c.role,
         name: enriched?.name ?? null,
         avatarUrl: enriched?.avatarUrl ?? null,
         createdAt: c.createdAt.toISOString(),
@@ -93,6 +98,7 @@ export async function GET(_req: Request, { params }: RouteParams) {
 
     return NextResponse.json({
       isOwner,
+      currentRole,
       owner: ownerInfo,
       collaborators,
     });
@@ -187,11 +193,15 @@ export async function POST(req: Request, { params }: RouteParams) {
       );
     }
 
+    const requestedRole =
+      body.role === "VIEWER" ? "VIEWER" : "EDITOR";
+
     // Persist new collaborator to database
     const newCollaborator = await prisma.projectCollaborator.create({
       data: {
         projectId: project.id,
         email: rawEmail,
+        role: requestedRole,
       },
     });
 
@@ -203,6 +213,7 @@ export async function POST(req: Request, { params }: RouteParams) {
       {
         id: newCollaborator.id,
         email: newCollaborator.email,
+        role: newCollaborator.role,
         name: enriched?.name ?? null,
         avatarUrl: enriched?.avatarUrl ?? null,
         createdAt: newCollaborator.createdAt.toISOString(),

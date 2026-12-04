@@ -3,6 +3,8 @@ import { tasks } from "@trigger.dev/sdk";
 import { specTriggerRequestSchema } from "@/lib/ai-spec-schema";
 import { prisma } from "@/lib/prisma";
 import { checkProjectAccess, getCurrentIdentity } from "@/lib/project-access";
+import { checkAiExecutionGuard } from "@/lib/rate-limit";
+import { logEvent, reportException } from "@/lib/logger";
 import type { generateSpec } from "@/src/trigger/generate-spec";
 
 /**
@@ -38,8 +40,34 @@ export async function POST(req: Request) {
         { status: 403 }
       );
     }
+    if (!access.canEdit) {
+      return NextResponse.json(
+        { error: "Forbidden: viewers cannot generate specifications" },
+        { status: 403 }
+      );
+    }
 
     const projectId = access.project.id;
+
+    const guard = await checkAiExecutionGuard({
+      userId,
+      projectId,
+      taskType: "SPEC",
+    });
+    if (!guard.allowed) {
+      return NextResponse.json(
+        {
+          error: guard.error,
+          retryAfterSeconds: guard.retryAfterSeconds,
+        },
+        {
+          status: guard.statusCode ?? 429,
+          headers: guard.retryAfterSeconds
+            ? { "Retry-After": String(guard.retryAfterSeconds) }
+            : undefined,
+        }
+      );
+    }
 
     const handle = await tasks.trigger<typeof generateSpec>("generate-spec", {
       projectId,
@@ -54,12 +82,22 @@ export async function POST(req: Request) {
         runId: handle.id,
         projectId,
         userId,
+        taskType: "SPEC",
+        status: "ACTIVE",
       },
+    });
+
+    logEvent("info", "ai.spec_triggered", {
+      userId,
+      projectId,
+      runId: handle.id,
     });
 
     return NextResponse.json({ runId: handle.id }, { status: 201 });
   } catch (error) {
-    console.error("POST /api/ai/spec error:", error);
+    await reportException("ai.spec_trigger_failed", error, {
+      route: "/api/ai/spec",
+    });
     return NextResponse.json(
       { error: "Internal Server Error" },
       { status: 500 }

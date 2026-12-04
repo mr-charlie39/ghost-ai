@@ -8,6 +8,10 @@ export interface UseKeyboardShortcutsOptions {
   reactFlow: ReactFlowInstance<CanvasNode, CanvasEdge>;
   onUndo: () => void;
   onRedo: () => void;
+  onCopy?: () => void;
+  onPaste?: () => void;
+  onDuplicate?: () => void;
+  onSelectAll?: () => void;
 }
 
 function isEditableTarget(target: EventTarget | null): boolean {
@@ -26,6 +30,10 @@ export function useKeyboardShortcuts({
   reactFlow,
   onUndo,
   onRedo,
+  onCopy,
+  onPaste,
+  onDuplicate,
+  onSelectAll,
 }: UseKeyboardShortcutsOptions) {
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -47,6 +55,26 @@ export function useKeyboardShortcuts({
           onRedo();
           return;
         }
+        if (key === "c" && onCopy) {
+          event.preventDefault();
+          onCopy();
+          return;
+        }
+        if (key === "v" && onPaste) {
+          event.preventDefault();
+          onPaste();
+          return;
+        }
+        if (key === "d" && onDuplicate) {
+          event.preventDefault();
+          onDuplicate();
+          return;
+        }
+        if (key === "a" && onSelectAll) {
+          event.preventDefault();
+          onSelectAll();
+          return;
+        }
       }
 
       if (!hasModifier && !event.altKey) {
@@ -66,5 +94,5 @@ export function useKeyboardShortcuts({
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [onRedo, onUndo, reactFlow]);
+  }, [onCopy, onDuplicate, onPaste, onRedo, onSelectAll, onUndo, reactFlow]);
 }

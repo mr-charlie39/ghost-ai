@@ -14,6 +14,7 @@ export function LiveCursors() {
   return (
     <div
       aria-hidden="true"
+      data-export-ignore="true"
       className="pointer-events-none absolute inset-0 z-30 overflow-hidden select-none"
     >
       {others.map((other) => {
