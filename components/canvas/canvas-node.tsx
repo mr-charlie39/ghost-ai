@@ -130,6 +130,18 @@ export function CanvasNodeComponent({
         />
       </div>
 
+      {data.componentId && (
+        <span
+          className="pointer-events-none absolute top-1.5 left-2 z-10 max-w-[70%] truncate rounded px-1 py-0.5 font-mono text-[8px] font-semibold uppercase tracking-wider opacity-75"
+          style={{
+            backgroundColor: `${textColor}18`,
+            color: textColor,
+          }}
+        >
+          {data.componentId}
+        </span>
+      )}
+
       <div
         onDoubleClick={handleStartEditing}
         className="relative z-10 flex max-h-[85%] w-[80%] max-w-[80%] items-center justify-center overflow-hidden"

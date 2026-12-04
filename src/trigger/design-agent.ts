@@ -19,6 +19,7 @@ import {
   publishAiStatus,
   setAiPresence,
 } from "@/lib/liveblocks-ai";
+import { markTaskRunStatus } from "@/lib/rate-limit";
 import type { CanvasEdge, CanvasNode } from "@/types/canvas";
 
 export interface DesignAgentPayload {
@@ -59,7 +60,7 @@ const MODEL_CALL_TIMEOUT_MS = 20_000;
 
 export const designAgentTask = task({
   id: "design-agent",
-  run: async (payload: DesignAgentPayload) => {
+  run: async (payload: DesignAgentPayload, { ctx }) => {
     const { prompt, roomId } = payload;
 
     if (!isLiveblocksConfigured()) {
@@ -265,6 +266,7 @@ export const designAgentTask = task({
         .set("status", "complete")
         .set("message", plan.summary);
       await publishAiStatus(roomId, "complete", plan.summary);
+      await markTaskRunStatus(ctx.run.id, "COMPLETED");
 
       logger.info("Design agent completed", {
         roomId,
@@ -287,6 +289,7 @@ export const designAgentTask = task({
         "error",
         `Design generation failed: ${message}`
       );
+      await markTaskRunStatus(ctx.run.id, "FAILED", message);
       throw error;
     } finally {
       await clearAiPresence(roomId);

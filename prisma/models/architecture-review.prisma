@@ -1,0 +1,13 @@
+model ArchitectureReview {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String
+  runId     String?
+  score     Int
+  summary   String
+  findings  Json
+  createdAt DateTime @default(now())
+
+  @@index([projectId, createdAt])
+}

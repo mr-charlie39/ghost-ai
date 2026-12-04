@@ -36,7 +36,7 @@ export async function POST(req: Request) {
     }
 
     // 3. Verify project access using the database access helper (403 for unauthorized access)
-    const { hasAccess } = await checkProjectAccess(
+    const { hasAccess, canEdit } = await checkProjectAccess(
       room,
       identity.userId,
       identity.emails
@@ -119,7 +119,7 @@ export async function POST(req: Request) {
       },
     });
 
-    session.allow(room, session.FULL_ACCESS);
+    session.allow(room, canEdit ? session.FULL_ACCESS : session.READ_ACCESS);
 
     const { status, body: sessionBody } = await session.authorize();
 

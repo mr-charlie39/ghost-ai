@@ -2,6 +2,11 @@ import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@/app/generated/prisma/client";
+import {
+  cleanupProjectResources,
+  collectProjectResources,
+} from "@/lib/project-cleanup";
+import { logEvent } from "@/lib/logger";
 
 interface RouteParams {
   params: Promise<{
@@ -114,11 +119,36 @@ export async function DELETE(_req: Request, { params }: RouteParams) {
       );
     }
 
+    const manifest = await collectProjectResources(projectId);
+
     await prisma.project.delete({
       where: { id: projectId, ownerId: userId },
     });
 
-    return NextResponse.json({ success: true, id: projectId });
+    const cleanup = manifest
+      ? await cleanupProjectResources(manifest)
+      : { complete: true, deletedBlobs: 0, deletedRoom: true, failures: [] };
+
+    logEvent("info", "project.deleted", {
+      projectId,
+      userId,
+      cleanupComplete: cleanup.complete,
+      deletedBlobs: cleanup.deletedBlobs,
+    });
+
+    return NextResponse.json(
+      {
+        success: true,
+        id: projectId,
+        cleanup: {
+          complete: cleanup.complete,
+          deletedBlobs: cleanup.deletedBlobs,
+          deletedRoom: cleanup.deletedRoom,
+          pendingRetries: cleanup.failures.length,
+        },
+      },
+      { status: cleanup.complete ? 200 : 207 }
+    );
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&

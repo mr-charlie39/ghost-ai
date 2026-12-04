@@ -25,8 +25,10 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type {
   CollaboratorItem,
+  CollaboratorRole,
   CollaboratorsApiResponse,
   ProjectOwnerItem,
+  ProjectRole,
 } from "@/types/collaborator";
 
 export interface ShareDialogProps {
@@ -82,6 +84,9 @@ export function ShareDialog({
   );
   const [owner, setOwner] = React.useState<ProjectOwnerItem | null>(null);
   const [apiIsOwner, setApiIsOwner] = React.useState<boolean | null>(null);
+  const [currentRole, setCurrentRole] = React.useState<ProjectRole>(
+    initialIsOwner ? "OWNER" : "EDITOR"
+  );
   const isOwner = apiIsOwner ?? initialIsOwner;
 
   const [isLoading, setIsLoading] = React.useState(false);
@@ -91,11 +96,13 @@ export function ShareDialog({
 
   // Invite state
   const [inviteEmail, setInviteEmail] = React.useState("");
+  const [inviteRole, setInviteRole] = React.useState<CollaboratorRole>("EDITOR");
   const [isInviting, setIsInviting] = React.useState(false);
   const [inviteError, setInviteError] = React.useState<string | null>(null);
   const [inviteSuccess, setInviteSuccess] = React.useState<string | null>(null);
 
-  // Remove state
+  // Role update & Remove state
+  const [updatingRoleId, setUpdatingRoleId] = React.useState<string | null>(null);
   const [removingId, setRemovingId] = React.useState<string | null>(null);
   const [removeError, setRemoveError] = React.useState<string | null>(null);
 
@@ -128,6 +135,9 @@ export function ShareDialog({
           setOwner(data.owner || null);
           if (typeof data.isOwner === "boolean") {
             setApiIsOwner(data.isOwner);
+          }
+          if (data.currentRole) {
+            setCurrentRole(data.currentRole);
           }
           setIsLoading(false);
         }
@@ -214,7 +224,7 @@ export function ShareDialog({
       const res = await fetch(`/api/projects/${projectId}/collaborators`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: emailToInvite }),
+        body: JSON.stringify({ email: emailToInvite, role: inviteRole }),
       });
 
       const data = await res.json().catch(() => ({}));
@@ -227,6 +237,7 @@ export function ShareDialog({
       const newCollab: CollaboratorItem = {
         id: data.id,
         email: data.email,
+        role: data.role === "VIEWER" ? "VIEWER" : "EDITOR",
         name: data.name ?? null,
         avatarUrl: data.avatarUrl ?? null,
         createdAt: data.createdAt,
@@ -236,7 +247,7 @@ export function ShareDialog({
       fetchVersion.current += 1;
       setReloadTrigger((prev) => prev + 1);
       setInviteEmail("");
-      setInviteSuccess(`Invited ${emailToInvite}`);
+      setInviteSuccess(`Invited ${emailToInvite} as ${inviteRole.toLowerCase()}`);
       setTimeout(() => setInviteSuccess(null), 3500);
     } catch (err) {
       setInviteError(
@@ -244,6 +255,42 @@ export function ShareDialog({
       );
     } finally {
       setIsInviting(false);
+    }
+  };
+
+  // Update collaborator role
+  const handleRoleChange = async (
+    collabId: string,
+    nextRole: CollaboratorRole
+  ) => {
+    if (!isOwner) return;
+    setRemoveError(null);
+    setUpdatingRoleId(collabId);
+
+    try {
+      const res = await fetch(
+        `/api/projects/${projectId}/collaborators/${collabId}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ role: nextRole }),
+        }
+      );
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Failed to update role");
+      }
+
+      setCollaborators((prev) =>
+        prev.map((c) => (c.id === collabId ? { ...c, role: nextRole } : c))
+      );
+    } catch (err) {
+      setRemoveError(
+        err instanceof Error ? err.message : "Failed to update collaborator role"
+      );
+    } finally {
+      setUpdatingRoleId(null);
     }
   };
 
@@ -361,6 +408,18 @@ export function ShareDialog({
                 disabled={isInviting}
                 className="flex-1 min-w-0 w-full h-9 text-xs bg-base border-surface-border text-copy-primary placeholder:text-copy-faint focus-visible:border-brand focus-visible:ring-1 focus-visible:ring-brand/30"
               />
+              <select
+                aria-label="Collaborator role"
+                value={inviteRole}
+                onChange={(e) =>
+                  setInviteRole(e.target.value === "VIEWER" ? "VIEWER" : "EDITOR")
+                }
+                disabled={isInviting}
+                className="h-9 rounded-xl border border-surface-border bg-base px-2.5 text-xs text-copy-primary focus:outline-none focus:border-brand cursor-pointer"
+              >
+                <option value="EDITOR">Editor</option>
+                <option value="VIEWER">Viewer</option>
+              </select>
               <Button
                 type="submit"
                 disabled={isInviting || !inviteEmail.trim()}
@@ -376,6 +435,9 @@ export function ShareDialog({
                 )}
               </Button>
             </div>
+            <p className="text-[10px] text-copy-muted">
+              Editors can modify the canvas, run AI agents, and generate specs. Viewers have read-only access.
+            </p>
 
             {/* Invite Feedback messages */}
             {inviteError && (
@@ -392,10 +454,14 @@ export function ShareDialog({
             )}
           </form>
         ) : (
-          /* Read-only banner for collaborators */
+          /* Role banner for non-owner collaborators */
           <div className="flex items-center gap-2 rounded-xl border border-surface-border bg-subtle/30 px-3 py-2 text-xs text-copy-muted w-full min-w-0 box-border">
             <User className="h-3.5 w-3.5 text-copy-muted shrink-0" />
-            <span className="truncate">You have read-only collaborator access to this project.</span>
+            <span className="truncate">
+              {currentRole === "VIEWER"
+                ? "You have Viewer (read-only) access to this project."
+                : "You have Editor access to this project."}
+            </span>
           </div>
         )}
 
@@ -507,9 +573,27 @@ export function ShareDialog({
                     </div>
 
                     <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                      <span className="rounded-full bg-subtle border border-surface-border px-2 py-0.5 text-[10px] font-mono text-copy-secondary">
-                        Collaborator
-                      </span>
+                      {isOwner ? (
+                        <select
+                          aria-label={`Role for ${collab.email}`}
+                          value={collab.role ?? "EDITOR"}
+                          disabled={updatingRoleId === collab.id || isRemoving}
+                          onChange={(e) =>
+                            handleRoleChange(
+                              collab.id,
+                              e.target.value === "VIEWER" ? "VIEWER" : "EDITOR"
+                            )
+                          }
+                          className="h-6 rounded-full bg-subtle border border-surface-border px-2 text-[10px] font-mono text-copy-secondary focus:outline-none focus:border-brand cursor-pointer disabled:opacity-50"
+                        >
+                          <option value="EDITOR">Editor</option>
+                          <option value="VIEWER">Viewer</option>
+                        </select>
+                      ) : (
+                        <span className="rounded-full bg-subtle border border-surface-border px-2 py-0.5 text-[10px] font-mono text-copy-secondary">
+                          {collab.role === "VIEWER" ? "Viewer" : "Editor"}
+                        </span>
+                      )}
 
                       {/* Remove button: visible only for owners */}
                       {isOwner && (

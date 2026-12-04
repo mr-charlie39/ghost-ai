@@ -366,14 +366,24 @@ Update this file whenever the current phase, active feature, or implementation s
   - Created `components/editor/spec-preview-modal.tsx` (`SpecPreviewModal`) using shadcn `Dialog`, `ScrollArea`, and `Button` with dark workspace tokens, fetching Markdown content on demand from `/api/projects/[projectId]/specs/[specId]/download` (clearing content when closed), rendering Markdown cleanly, and supporting close/Escape and `.md` download.
   - Updated `components/editor/ai-sidebar.tsx` (`AiSidebar` Specs tab) to load and display the scrollable list of project specs (`filename` + `createdAt`), open `SpecPreviewModal` on item click, trigger browser downloads from both list items and the modal, and wire the `Generate Spec` button to `POST /api/ai/spec` + `POST /api/ai/spec/token` + `SpecRunTracker` (`useRealtimeRun<typeof generateSpec>`), refreshing the spec list on completion.
   - Verified `npx tsc --noEmit`, `npx eslint` on all changed files (0 errors, 0 warnings), and `npx next typegen`.
+- **Advanced Canvas Engineering Upgrade (Stages 1–13)** (`context/feature-specs/advanced-canvas-upgrade-requirements.md`)
+  - **Stage 1 (Schema Versioning & Migration)**: Added `CANVAS_SCHEMA_VERSION = 2`, backward-compatible `CanvasNodeData` / `CanvasEdgeData`, `CanvasDocument`, `parseAndMigrateCanvasDocument()`, and `migrateCanvasDocument()` in `types/canvas.ts` and `lib/canvas-migration.ts`, wired into `app/api/projects/[projectId]/canvas/route.ts` and `hooks/use-canvas-autosave.ts`.
+  - **Stage 2 (20-Shape System & Registry)**: Created `lib/shape-registry.ts` (20 shapes across 4 categories), extended `ShapeVisual` (`components/canvas/shape-visual.tsx`), upgraded `ShapePanel` (`components/canvas/shape-panel.tsx`) with a quick-dock + searchable categorized library, and synced Mermaid export (`lib/canvas-export.ts`).
+  - **Stage 3 (Advanced Edge System)**: Created `lib/edge-utils.ts` and `components/canvas/edge-properties-popover.tsx`; upgraded `CanvasEdgeComponent` (`components/canvas/canvas-edge.tsx`) with `solid`/`dashed`/`dotted` styles, `smoothstep`/`orthogonal`/`curved`/`straight` routings, forward/backward/bidirectional/none markers, animated data-flow particles (`motion-reduce:hidden`), protocol badges, and `Enter`/`F2` keyboard editing.
+  - **Stage 4 (Grid, Snapping, Alignment & Multi-Select)**: Created `lib/canvas-operations.ts`, `components/canvas/alignment-guides.tsx`, `components/canvas/canvas-rulers.tsx`, and `components/canvas/selection-toolbar.tsx`; upgraded `CanvasControls`, `useKeyboardShortcuts`, and `CanvasView` with configurable grid (`16`/`24`/`32`), snap-to-grid, smart alignment guides, rulers, toggleable `<MiniMap />`, marquee selection, copy/paste/duplicate/select-all, lock/unlock, z-order, align, and distribute inside `room.batch(...)`.
+  - **Stage 5–6 (Containers, Swimlanes, Frames, Layers & Legend)**: Created `lib/container-presets.ts` (12 presets including VPC, Subnets, K8s Cluster/Namespace, Swimlane, Architecture Frame), `components/canvas/container-node.tsx` (`containerNode` with collapse/expand, `NodeResizer`, inline title), `components/canvas/layers-panel.tsx`, and `components/canvas/automatic-legend.tsx`, wired into `CanvasView` with group/ungroup actions.
+  - **Stage 7–8 (15-Category Tech Component Catalog & Validation)**: Created `lib/component-catalog.ts` (15 categories, 55+ components), `components/canvas/component-catalog-drawer.tsx`, and `lib/connection-validator.ts`; added `componentId` badges in `CanvasNodeComponent` and catalog drop/insert handling in `CanvasView`.
+  - **Stage 9–10 (Architecture Intelligence, Simulation & Views)**: Created `lib/architecture-intel/{linter,stride,blast-radius,capacity,simulator}.ts`, `components/canvas/architecture-intel-drawer.tsx`, and `components/canvas/view-selector.tsx` (12 architecture views) wired into `CanvasView`.
+  - **Stage 11–13 (AI Safety Gate, Import/Export Ecosystem, Diff & Command Palette)**: Created `lib/ai-mutation-guard.ts`, `lib/canvas-import.ts` (Mermaid, Docker Compose, JSON), `lib/architecture-diff.ts`, and `components/canvas/command-palette.tsx` (`Cmd/Ctrl+K`); extended `lib/canvas-export.ts` with `exportToJsonModel`, `exportToPlantUml`, and `exportToMarkdownReport`.
+  - **Tests**: Added unit test suites `canvas-migration.test.ts`, `shape-registry.test.ts`, `edge-system.test.ts`, `canvas-operations.test.ts`, `containers-and-layers.test.ts`, `component-catalog.test.ts`, `architecture-intel.test.ts`, and `import-export-diff-guard.test.ts`.
 
 ## In Progress
 
-- All planned feature units completed.
+- Advanced Canvas Engineering Upgrade (Stages 1–13) completed.
 
 ## Next Up
 
-- End-to-end QA and deployment verification.
+- End-to-end QA with live Clerk/Liveblocks/Trigger.dev/Gemini credentials and Vercel deployment.
 
 ## Open Questions
 

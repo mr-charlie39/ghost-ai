@@ -5,19 +5,26 @@ import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   Check,
+  Download,
   Folder,
+  History,
   LayoutTemplate,
   Loader2,
+  MessageSquare,
   Save,
   Share2,
+  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import { AiSidebar } from "@/components/editor/ai-sidebar";
+import { ArchitectureReviewModal } from "@/components/editor/architecture-review-modal";
 import {
   CanvasSaveProvider,
   useCanvasSave,
 } from "@/components/editor/canvas-save-context";
 import { EditorNavbar } from "@/components/editor/editor-navbar";
+import { ExportDialog } from "@/components/editor/export-dialog";
+import { NodeCommentsModal } from "@/components/editor/node-comments-modal";
 import { ProjectSidebar } from "@/components/editor/project-sidebar";
 import { EditorHome } from "@/components/editor/editor-home";
 import { ProjectDialogs } from "@/components/editor/project-dialogs";
@@ -28,9 +35,15 @@ import {
   useTemplateImport,
 } from "@/components/editor/template-import-context";
 import type { CanvasTemplate } from "@/components/editor/starter-templates";
+import { VersionHistoryModal } from "@/components/editor/version-history-modal";
+import {
+  WorkspaceBridgeProvider,
+  useWorkspaceBridge,
+} from "@/components/editor/workspace-bridge-context";
 import { Button } from "@/components/ui/button";
 import { useProjectActions } from "@/hooks/use-project-actions";
 import { cn } from "@/lib/utils";
+import type { ProjectRole } from "@/types/collaborator";
 import type { ProjectItem } from "@/types/project";
 
 export interface EditorLayoutProps {
@@ -45,15 +58,24 @@ export interface EditorLayoutProps {
   activeProjectId?: string;
   activeRoomId?: string;
   isOwner?: boolean;
+  userRole?: ProjectRole;
+  canEdit?: boolean;
 }
 
 export function EditorLayout(props: EditorLayoutProps) {
+  const currentActiveId = props.activeRoomId || props.activeProjectId;
   return (
-    <CanvasSaveProvider>
-      <TemplateImportProvider>
-        <EditorLayoutInner {...props} />
-      </TemplateImportProvider>
-    </CanvasSaveProvider>
+    <WorkspaceBridgeProvider
+      projectId={currentActiveId}
+      userRole={props.userRole ?? (props.isOwner ? "OWNER" : "EDITOR")}
+      canEdit={props.canEdit ?? true}
+    >
+      <CanvasSaveProvider>
+        <TemplateImportProvider>
+          <EditorLayoutInner {...props} />
+        </TemplateImportProvider>
+      </CanvasSaveProvider>
+    </WorkspaceBridgeProvider>
   );
 }
 
@@ -69,10 +91,12 @@ function EditorLayoutInner({
   activeProjectId,
   activeRoomId,
   isOwner = false,
+  canEdit = true,
 }: EditorLayoutProps) {
   const router = useRouter();
   const canvasSave = useCanvasSave();
   const templateImport = useTemplateImport();
+  const workspaceBridge = useWorkspaceBridge();
   const saveStatus = canvasSave?.saveStatus ?? "idle";
   const currentActiveId = activeRoomId || activeProjectId;
   const isWorkspace = showWorkspaceActions || Boolean(currentActiveId);
@@ -106,8 +130,13 @@ function EditorLayoutInner({
           {projectName}
         </span>
         <span className="hidden sm:inline-flex items-center gap-1 pl-1.5 text-[10px] font-mono text-copy-faint border-l border-surface-border">
-          <span className="h-1.5 w-1.5 rounded-full bg-state-success animate-pulse" />
-          Ready
+          <span
+            className={cn(
+              "h-1.5 w-1.5 rounded-full",
+              canEdit ? "bg-state-success animate-pulse" : "bg-state-warning"
+            )}
+          />
+          {canEdit ? "Ready" : "View Only"}
         </span>
       </div>
     ) : null
@@ -124,7 +153,7 @@ function EditorLayoutInner({
             variant="ghost"
             size="sm"
             onClick={() => void canvasSave?.triggerManualSave()}
-            disabled={saveStatus === "saving"}
+            disabled={!canEdit || saveStatus === "saving"}
             aria-label={
               saveStatus === "saving"
                 ? "Saving canvas"
@@ -135,7 +164,7 @@ function EditorLayoutInner({
                     : "Save canvas"
             }
             className={cn(
-              "h-8 gap-1.5 text-xs cursor-pointer transition-colors",
+              "h-8 gap-1.5 text-xs cursor-pointer transition-colors disabled:opacity-40",
               saveStatus === "error"
                 ? "text-state-error hover:text-state-error hover:bg-state-error/10"
                 : "text-copy-secondary hover:text-copy-primary hover:bg-subtle"
@@ -150,7 +179,7 @@ function EditorLayoutInner({
             ) : (
               <Save className="h-3.5 w-3.5" />
             )}
-            <span className="hidden sm:inline">
+            <span className="hidden lg:inline">
               {saveStatus === "saving"
                 ? "Saving..."
                 : saveStatus === "saved"
@@ -162,16 +191,74 @@ function EditorLayoutInner({
           </Button>
 
           {/* Starter Templates button that opens StarterTemplatesModal */}
+          {canEdit && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsTemplatesOpen(true)}
+              aria-label="Open starter templates"
+              className="h-8 gap-1.5 text-xs text-copy-secondary hover:text-copy-primary hover:bg-subtle cursor-pointer transition-colors"
+            >
+              <LayoutTemplate className="h-3.5 w-3.5" />
+              <span className="hidden lg:inline">Templates</span>
+            </Button>
+          )}
+
+          {/* Architecture Review */}
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => setIsTemplatesOpen(true)}
-            aria-label="Open starter templates"
+            onClick={() => workspaceBridge?.setIsReviewOpen(true)}
+            aria-label="Open architecture review"
+            title="Architecture Review"
             className="h-8 gap-1.5 text-xs text-copy-secondary hover:text-copy-primary hover:bg-subtle cursor-pointer transition-colors"
           >
-            <LayoutTemplate className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Templates</span>
+            <ShieldCheck className="h-3.5 w-3.5 text-ai-text" />
+            <span className="hidden xl:inline">Review</span>
+          </Button>
+
+          {/* Node Comments */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => workspaceBridge?.setIsCommentsOpen(true)}
+            aria-label="Open node comments"
+            title="Node Comments"
+            className="h-8 gap-1.5 text-xs text-copy-secondary hover:text-copy-primary hover:bg-subtle cursor-pointer transition-colors"
+          >
+            <MessageSquare className="h-3.5 w-3.5" />
+            <span className="hidden xl:inline">Comments</span>
+          </Button>
+
+          {/* Version History */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => workspaceBridge?.setIsHistoryOpen(true)}
+            aria-label="Open version history"
+            title="Version History"
+            className="h-8 gap-1.5 text-xs text-copy-secondary hover:text-copy-primary hover:bg-subtle cursor-pointer transition-colors"
+          >
+            <History className="h-3.5 w-3.5" />
+            <span className="hidden xl:inline">History</span>
+          </Button>
+
+          {/* Export */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => workspaceBridge?.setIsExportOpen(true)}
+            aria-label="Export architecture"
+            title="Export PNG, SVG, Mermaid, Docker, Terraform"
+            className="h-8 gap-1.5 text-xs text-copy-secondary hover:text-copy-primary hover:bg-subtle cursor-pointer transition-colors"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span className="hidden xl:inline">Export</span>
           </Button>
 
           {/* Share button that opens ShareDialog */}
@@ -302,6 +389,70 @@ function EditorLayoutInner({
           open={isTemplatesOpen}
           onOpenChange={setIsTemplatesOpen}
           onImport={handleImportTemplate}
+        />
+      )}
+
+      {/* Multi-Format Export Dialog */}
+      {isWorkspace && workspaceBridge && (
+        <ExportDialog
+          open={workspaceBridge.isExportOpen}
+          onOpenChange={workspaceBridge.setIsExportOpen}
+          projectName={projectName}
+          getSnapshot={workspaceBridge.getSnapshot}
+        />
+      )}
+
+      {/* Architecture Review Modal */}
+      {isWorkspace && currentActiveId && workspaceBridge && (
+        <ArchitectureReviewModal
+          open={workspaceBridge.isReviewOpen}
+          onOpenChange={workspaceBridge.setIsReviewOpen}
+          projectId={currentActiveId}
+          canEdit={canEdit}
+          getSnapshot={workspaceBridge.getSnapshot}
+          onFocusNode={workspaceBridge.focusNode}
+          onApplyRemediation={async (remediationPrompt) => {
+            const res = await fetch("/api/ai/design", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                prompt: remediationPrompt,
+                roomId: currentActiveId,
+                projectId: currentActiveId,
+              }),
+            });
+            if (!res.ok) {
+              const data = (await res.json().catch(() => ({}))) as { error?: string };
+              throw new Error(data.error || "Failed to trigger remediation");
+            }
+          }}
+        />
+      )}
+
+      {/* Node-Anchored Comments Modal */}
+      {isWorkspace && currentActiveId && workspaceBridge && (
+        <NodeCommentsModal
+          open={workspaceBridge.isCommentsOpen}
+          onOpenChange={workspaceBridge.setIsCommentsOpen}
+          projectId={currentActiveId}
+          canEdit={canEdit}
+          selectedNodeId={workspaceBridge.selectedNodeId}
+          selectedNodeLabel={workspaceBridge.selectedNodeLabel}
+          getSnapshot={workspaceBridge.getSnapshot}
+          onFocusNode={workspaceBridge.focusNode}
+          onCommentCountsChange={workspaceBridge.setCommentCounts}
+        />
+      )}
+
+      {/* Canvas Version History Modal */}
+      {isWorkspace && currentActiveId && workspaceBridge && (
+        <VersionHistoryModal
+          open={workspaceBridge.isHistoryOpen}
+          onOpenChange={workspaceBridge.setIsHistoryOpen}
+          projectId={currentActiveId}
+          canEdit={canEdit}
+          getSnapshot={workspaceBridge.getSnapshot}
+          onRestoreCanvas={workspaceBridge.restoreCanvas}
         />
       )}
     </div>

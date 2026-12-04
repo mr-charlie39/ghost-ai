@@ -9,6 +9,7 @@ import {
   type GenerateSpecPayload,
 } from "@/lib/ai-spec-schema";
 import { prisma } from "@/lib/prisma";
+import { markTaskRunStatus } from "@/lib/rate-limit";
 
 const SPEC_AGENT_MODELS = [
   "gemini-3.8-flash",
@@ -26,7 +27,7 @@ function stripOuterMarkdownFence(text: string): string {
 
 export const generateSpec = task({
   id: "generate-spec",
-  run: async (payload: GenerateSpecPayload): Promise<string> => {
+  run: async (payload: GenerateSpecPayload, { ctx }): Promise<string> => {
     const parsed = generateSpecPayloadSchema.safeParse(payload);
     if (!parsed.success) {
       throw new AbortTaskRunError(
@@ -156,6 +157,7 @@ export const generateSpec = task({
         .set("status", "complete")
         .set("message", "Technical specification generated")
         .set("specId", projectSpec.id);
+      await markTaskRunStatus(ctx.run.id, "COMPLETED");
 
       logger.info("Spec generation completed", {
         projectId,
@@ -176,6 +178,7 @@ export const generateSpec = task({
         error: message,
       });
       metadata.set("status", "error").set("message", message);
+      await markTaskRunStatus(ctx.run.id, "FAILED", message);
       throw error;
     }
   },

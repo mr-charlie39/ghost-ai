@@ -1,7 +1,11 @@
 "use client";
 
 import * as React from "react";
-import type { CanvasEdge, CanvasNode } from "@/types/canvas";
+import {
+  CANVAS_SCHEMA_VERSION,
+  type CanvasEdge,
+  type CanvasNode,
+} from "@/types/canvas";
 
 export type CanvasSaveStatus = "idle" | "saving" | "saved" | "error";
 
@@ -60,7 +64,12 @@ export function useCanvasAutosave({
   }, []);
 
   const serializedSnapshot = React.useMemo(
-    () => JSON.stringify({ nodes, edges }),
+    () =>
+      JSON.stringify({
+        schemaVersion: CANVAS_SCHEMA_VERSION,
+        nodes,
+        edges,
+      }),
     [nodes, edges]
   );
 
