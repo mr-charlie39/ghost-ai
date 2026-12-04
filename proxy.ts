@@ -33,7 +33,8 @@ export default clerkMiddleware(
       matchesRoute(pathname, signInUrl) ||
       matchesRoute(pathname, signUpUrl) ||
       matchesRoute(pathname, "/sign-in") ||
-      matchesRoute(pathname, "/sign-up");
+      matchesRoute(pathname, "/sign-up") ||
+      matchesRoute(pathname, "/api/health");
 
     if (!isPublic) {
       if (pathname.startsWith("/api/")) {
